@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#1a1a18"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Where Is My Worker"/>
+<title>Where Is My Worker</title>
+<style>
+:root{
+  --bg:#ffffff;--bg2:#f6f6f2;--bg3:#eeede8;
+  --text:#1a1a18;--text2:#56564f;--text3:#9a9a90;
+  --border:rgba(0,0,0,0.10);--border2:rgba(0,0,0,0.18);
+  --blue:#185FA5;--blue2:#E6F1FB;--blue3:#0C447C;
+  --green:#1D9E75;--green2:#EAF3DE;--green3:#3B6D11;
+  --red:#E24B4A;--red2:#FCEBEB;--red3:#791F1F;
+  --amber:#BA7517;--amber2:#FAEEDA;--amber3:#633806;
+  --purple:#534AB7;--purple2:#EEEDFE;--purple3:#26215C;
+  --radius:10px;--radius-lg:16px;--radius-xl:22px;
+  --accent:#1a1a18;
+  --shadow:0 2px 12px rgba(0,0,0,0.08);
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+  --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+  --border:rgba(255,255,255,0.10);--border2:rgba(255,255,255,0.18);
+  --blue:#4A9EE0;--blue2:#1a2e42;--blue3:#B5D4F4;
+  --green:#30D158;--green2:#1a2e1e;--green3:#9FE1CB;
+  --red:#FF453A;--red2:#2e1a1a;--red3:#F09595;
+  --amber:#FFD60A;--amber2:#2e2410;--amber3:#FAC775;
+  --purple:#BF5AF2;--purple2:#1e1a2e;--purple3:#CECBF6;
+  --accent:#f2f2f7;
+  --shadow:0 2px 12px rgba(0,0,0,0.4);
+}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',sans-serif;background:var(--bg3);color:var(--text)}
+
+/* ═══ SPLASH ═══ */
+#splash{position:fixed;inset:0;background:#1a1a18;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9999;transition:opacity 0.6s}
+#splash.hide{opacity:0;pointer-events:none}
+.sp-logo{width:90px;height:90px;border-radius:26px;background:linear-gradient(135deg,#185FA5,#1D9E75);display:flex;align-items:center;justify-content:center;font-size:42px;margin-bottom:20px;box-shadow:0 8px 32px rgba(24,95,165,0.4)}
+.sp-name{color:#fff;font-size:28px;font-weight:800;letter-spacing:-0.5px;text-align:center}
+.sp-sub{color:rgba(255,255,255,0.55);font-size:14px;margin-top:6px}
+.sp-bar{width:48px;height:4px;background:rgba(255,255,255,0.15);border-radius:2px;margin-top:40px;overflow:hidden}
+.sp-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,#185FA5,#1D9E75);animation:spload 1.6s ease forwards}
+@keyframes spload{from{width:0}to{width:100%}}
+
+/* ═══ ROLE SELECT ═══ */
+#role-select{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:998;overflow-y:auto}
+.rs-head{padding:56px 24px 32px;text-align:center}
+.rs-logo{width:64px;height:64px;border-radius:20px;background:linear-gradient(135deg,#185FA5,#1D9E75);display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 16px}
+.rs-title{font-size:26px;font-weight:800;color:var(--text);letter-spacing:-0.5px}
+.rs-sub{font-size:15px;color:var(--text2);margin-top:6px;line-height:1.5}
+.role-card{margin:0 24px 16px;border-radius:var(--radius-xl);padding:24px;cursor:pointer;border:2px solid var(--border);transition:all 0.2s;-webkit-tap-highlight-color:transparent}
+.role-card:active{transform:scale(0.97)}
+.role-card.customer{background:var(--blue2);border-color:var(--blue)}
+.role-card.worker{background:var(--green2);border-color:var(--green)}
+.rc-emoji{font-size:38px;margin-bottom:12px}
+.rc-title{font-size:20px;font-weight:800;margin-bottom:6px}
+.rc-sub{font-size:13px;line-height:1.5;opacity:0.8}
+.rc-arrow{font-size:22px;margin-top:10px}
+.rs-lang{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px 24px;cursor:pointer}
+.rs-lang-val{font-size:14px;font-weight:700;color:var(--blue);background:var(--blue2);padding:6px 14px;border-radius:100px}
+
+/* ═══ ONBOARDING ═══ */
+#onboard{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:997}
+.ob-slides{display:flex;transition:transform 0.4s cubic-bezier(.4,0,.2,1)}
+.ob-slide{flex-shrink:0;width:100%;padding:50px 30px 20px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.ob-emoji{font-size:72px;margin-bottom:24px}
+.ob-title{font-size:26px;font-weight:800;color:var(--text);margin-bottom:12px}
+.ob-sub{font-size:15px;color:var(--text2);line-height:1.6}
+.ob-dots{display:flex;gap:8px;justify-content:center;padding:20px 0}
+.ob-dot{width:8px;height:8px;border-radius:50%;background:var(--border2);transition:all 0.3s}
+.ob-dot.active{width:24px;border-radius:4px}
+.ob-footer{padding:0 24px 44px;display:flex;gap:12px}
+
+/* ═══ LOGIN ═══ */
+#login-screen{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:996;overflow-y:auto}
+.lh{padding:60px 24px 32px;text-align:center}
+.lh-logo{width:62px;height:62px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px}
+.lh-title{font-size:22px;font-weight:800}
+.lh-sub{font-size:14px;margin-top:4px;opacity:0.8}
+.lb{padding:24px 24px 40px}
+.ltabs{display:flex;background:var(--bg2);border-radius:var(--radius);padding:3px;margin-bottom:22px}
+.ltab{flex:1;padding:9px;text-align:center;font-size:14px;font-weight:600;border-radius:8px;cursor:pointer;color:var(--text2);transition:all 0.2s}
+.ltab.active{background:var(--bg);color:var(--text);box-shadow:var(--shadow)}
+.finp{width:100%;padding:13px 15px;font-size:15px;border-radius:var(--radius);border:1.5px solid var(--border2);background:var(--bg);color:var(--text);font-family:inherit;outline:none;margin-bottom:12px;transition:border-color 0.2s;-webkit-appearance:none}
+.finp:focus{border-color:var(--blue)}
+.worker-finp:focus{border-color:var(--green)}
+select.finp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+
+/* ═══ LANG PILL ═══ */
+.lang-pill{position:fixed;top:50px;right:14px;background:var(--bg);border:1px solid var(--border2);border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;z-index:800;box-shadow:var(--shadow);display:none}
+.role-pill{position:fixed;top:50px;left:14px;border-radius:100px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;z-index:800;box-shadow:var(--shadow);display:none;border:1px solid var(--border2);background:var(--bg)}
+
+/* ═══ MAIN APP ═══ */
+#app{position:fixed;inset:0;display:none;flex-direction:column;background:var(--bg)}
+.top-bar{padding:44px 18px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.top-loc-city{color:#fff;font-size:15px;font-weight:700}
+.top-loc-sub{color:rgba(255,255,255,0.7);font-size:11px;margin-top:1px}
+.icon-btn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.18);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px}
+.nbadge{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--red);border:2px solid currentColor}
+
+.scroll-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:74px}
+.scroll-body::-webkit-scrollbar{display:none}
+
+.bnav{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);display:flex;padding:8px 0 24px;z-index:50}
+.bni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;padding:4px 0}
+.bni-lbl{font-size:10px;color:var(--text3);font-weight:500}
+.bni.active .bni-lbl{font-weight:700}
+
+.detail-screen{position:absolute;inset:0;background:var(--bg);z-index:100;display:none;flex-direction:column}
+.detail-screen.show{display:flex}
+.dhead{padding:44px 16px 16px;display:flex;align-items:center;gap:12px;flex-shrink:0}
+.back-btn{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.2);border:none;cursor:pointer;color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.dbody{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:20px}
+.dbody::-webkit-scrollbar{display:none}
+
+/* ═══ SHARED COMPONENTS ═══ */
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex-shrink:0}
+.badge{font-size:11px;padding:4px 9px;border-radius:7px;font-weight:700}
+.b-avail{background:var(--green2);color:var(--green3)}
+.b-busy{background:#FAECE7;color:#993C1D}
+.b-new{background:var(--green2);color:var(--green3)}
+.b-pending{background:var(--amber2);color:var(--amber3)}
+.b-confirmed{background:var(--green2);color:var(--green3)}
+.b-done{background:var(--blue2);color:var(--blue3)}
+.b-urgent{background:var(--red2);color:var(--red3)}
+
+.btn-p{padding:11px 18px;font-size:14px;border-radius:var(--radius);color:#fff;border:none;cursor:pointer;font-weight:700;transition:all 0.15s}
+.btn-p:active{opacity:0.85;transform:scale(0.97)}
+.btn-s{padding:11px 13px;font-size:14px;border-radius:var(--radius);background:transparent;color:var(--text2);border:1.5px solid var(--border2);cursor:pointer;font-weight:600}
+.btn-s:active{background:var(--bg2)}
+.btn-wa{padding:11px 13px;font-size:14px;border-radius:var(--radius);background:#25D366;color:#fff;border:none;cursor:pointer;font-weight:700}
+.btn-full{width:100%;padding:14px;font-size:15px;border-radius:var(--radius-lg);font-weight:700;cursor:pointer;border:none;transition:all 0.15s;display:block}
+.btn-full:active{transform:scale(0.98)}
+
+.sec-head{display:flex;justify-content:space-between;align-items:center;padding:16px 16px 8px}
+.sec-title{font-size:16px;font-weight:800;color:var(--text)}
+.sec-link{font-size:13px;font-weight:600;cursor:pointer}
+
+.worker-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin:0 16px 12px;cursor:pointer;transition:all 0.15s;box-shadow:var(--shadow)}
+.worker-card:active{transform:scale(0.98)}
+.job-card{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px;margin:0 16px 12px;box-shadow:var(--shadow)}
+
+.stat-card{background:var(--bg2);border-radius:var(--radius-lg);padding:14px;border:1px solid var(--border)}
+.stat-val{font-size:22px;font-weight:800;color:var(--text)}
+.stat-lbl{font-size:11px;color:var(--text2);margin-top:3px;font-weight:500}
+
+.trend-card{flex-shrink:0;width:148px;background:var(--bg2);border-radius:var(--radius);padding:13px;cursor:pointer;border:1px solid var(--border)}
+
+.map-area{height:260px;position:relative;overflow:hidden}
+.map-road{position:absolute;background:rgba(255,255,255,0.45)}
+@media(prefers-color-scheme:dark){.map-road{background:rgba(255,255,255,0.1)}}
+.map-pin{position:absolute;transform:translate(-50%,-100%);cursor:pointer;text-align:center}
+.map-pin-dot{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;border:2.5px solid var(--bg);box-shadow:0 2px 8px rgba(0,0,0,0.22);transition:transform 0.15s}
+.map-pin:active .map-pin-dot{transform:scale(1.2)}
+.map-pin-lbl{font-size:10px;color:var(--text2);margin-top:2px;white-space:nowrap;font-weight:600}
+.you-dot{width:14px;height:14px;border-radius:50%;background:var(--blue);border:3px solid var(--bg);box-shadow:0 0 0 6px rgba(24,95,165,0.18)}
+.floating-card{position:absolute;bottom:12px;left:12px;right:12px;background:var(--bg);border-radius:var(--radius-lg);padding:12px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
+
+.chat-item{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.chat-item:active{background:var(--bg2)}
+.msg-bubble{padding:11px 14px;font-size:14px;line-height:1.5}
+
+.menu-row{display:flex;align-items:center;gap:14px;padding:15px 16px;border-bottom:1px solid var(--border);cursor:pointer}
+.menu-row:active{background:var(--bg2)}
+.menu-ico{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+
+.avail-day{text-align:center;padding:8px 2px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;border:1.5px solid transparent;transition:all 0.15s}
+.avail-day.on{background:var(--green2);color:var(--green3);border-color:var(--green)}
+.avail-day.off{background:var(--bg2);color:var(--text3)}
+
+input[type=range]{-webkit-appearance:none;width:100%;height:5px;border-radius:3px;background:var(--bg3);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--blue);cursor:pointer;border:2.5px solid var(--bg);box-shadow:0 1px 5px rgba(0,0,0,0.2)}
+input[type=text],input[type=date],input[type=number],input[type=tel],input[type=email],input[type=time],select,textarea{width:100%;padding:13px 15px;font-size:15px;border-radius:var(--radius);border:1.5px solid var(--border2);background:var(--bg);color:var(--text);font-family:inherit;outline:none;-webkit-appearance:none;transition:border-color 0.2s}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+.star{font-size:32px;cursor:pointer;color:var(--bg3);transition:color 0.1s}
+.star.lit{color:#EF9F27}
+.tog{width:42px;height:24px;border-radius:100px;border:none;cursor:pointer;position:relative;transition:background 0.25s}
+.tog.on{background:var(--green)}
+.tog.off{background:var(--bg3)}
+.tog-thumb{width:18px;height:18px;border-radius:50%;background:#fff;position:absolute;top:3px;transition:left 0.25s;box-shadow:0 1px 4px rgba(0,0,0,0.2)}
+.tog.on .tog-thumb{left:21px}
+.tog.off .tog-thumb{left:3px}
+.online-tog{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.18);border-radius:100px;padding:6px 14px;cursor:pointer;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<!-- PILLS -->
+<div class="lang-pill" id="lang-pill" onclick="toggleLang()">🌐 EN</div>
+<div class="role-pill" id="role-pill" onclick="switchRolePrompt()">👤 Customer</div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="sp-logo">📍</div>
+  <div class="sp-name">Where Is My Worker</div>
+  <div class="sp-sub">Find. Book. Done.</div>
+  <div class="sp-bar"><div class="sp-fill"></div></div>
+</div>
+
+<!-- ROLE SELECT -->
+<div id="role-select">
+  <div class="rs-head">
+    <div class="rs-logo">📍</div>
+    <div class="rs-title">Where Is My Worker</div>
+    <div class="rs-sub">Choose how you want to use the app</div>
+  </div>
+  <div class="role-card customer" onclick="chooseRole('customer')">
+    <div class="rc-emoji">🏠</div>
+    <div class="rc-title" style="color:var(--blue3)">I need a worker</div>
+    <div class="rc-sub" style="color:var(--blue3)">Find skilled professionals near you — electricians, plumbers, carpenters and more.</div>
+    <div class="rc-arrow" style="color:var(--blue)">→</div>
+  </div>
+  <div class="role-card worker" onclick="chooseRole('worker')">
+    <div class="rc-emoji">👷</div>
+    <div class="rc-title" style="color:var(--green3)">I am a worker</div>
+    <div class="rc-sub" style="color:var(--green3)">Get job requests, manage bookings, track earnings and grow your business.</div>
+    <div class="rc-arrow" style="color:var(--green)">→</div>
+  </div>
+  <div class="rs-lang" onclick="toggleLangRS()">
+    <span style="font-size:14px;color:var(--text2)">Language / ഭാഷ</span>
+    <span class="rs-lang-val" id="rs-lang-val">English</span>
+  </div>
+</div>
+
+<!-- ONBOARDING -->
+<div id="onboard">
+  <div class="ob-slides" id="ob-slides" style="width:100%">
+    <!-- slides injected by JS -->
+  </div>
+  <div class="ob-dots" id="ob-dots"></div>
+  <div class="ob-footer">
+    <button class="btn-full btn-s" onclick="obNext(true)">Skip</button>
+    <button class="btn-full" id="ob-nxt" onclick="obNext(false)" style="color:#fff;border:none;border-radius:var(--radius-lg);font-weight:700;padding:14px">Next →</button>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="lh" id="lh"></div>
+  <div class="lb" id="lb"></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="top-bar" id="top-bar"></div>
+  <div class="scroll-body" id="scroll-body"></div>
+  <div class="bnav" id="bnav"></div>
+  <div class="detail-screen" id="detail-screen">
+    <div class="dhead" id="dhead">
+      <button class="back-btn" onclick="closeDetail()">←</button>
+      <div id="dhead-text" style="color:#fff;font-size:16px;font-weight:700;flex:1"></div>
+    </div>
+    <div class="dbody" id="dbody"></div>
+  </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let ROLE="customer"; // "customer" | "worker"
+let lang="en";
+let obStep=0;
+let currentScreen="home";
+let activeCat="All";
+let bookHours=2;
+let currentWorker=null;
+let ratingStars=0;
+let bookFilter="All";
+let availDays=[true,true,true,true,true,false,false];
+let isOnline=true;
+let userName="";
+let userPhone="";
+let workerRole2="Electrician";
+let workerRate=350;
+
+/* ══════════════════════════════════════════
+   TRANSLATIONS
+══════════════════════════════════════════ */
+const T={
+  en:{
+    app_name:"Where Is My Worker",
+    need_worker:"I need a worker",
+    am_worker:"I am a worker",
+    home:"Home",map:"Map",bookings:"Bookings",chat:"Messages",profile:"Profile",
+    dashboard:"Dashboard",jobs:"Jobs",earnings:"Earnings",
+    search:"Search worker or skill...",trending:"Trending near you",
+    sos_msg:"Emergency? Get a worker in 30 mins",sos_btn:"SOS",
+    available:"Available",busy:"Busy",book:"Book",view:"View",per_hr:"/hr",
+    all_workers:"All workers",total:"Total",pending:"Pending",
+    confirmed:"Confirmed",done:"Done",new_req:"New requests",active:"Active",
+    rate_worker:"Rate Worker",send_wa:"WhatsApp",confirm_booking:"Confirm Booking",
+    my_bookings:"My Bookings",messages:"Messages",settings:"Settings",
+    sign_out:"Sign out",saved:"Saved workers",payments:"Payments",
+    notifications:"Notifications",refer:"Refer a friend",help:"Help & Support",
+    nearby:"Sorted by distance",estimate:"Estimate Cost",skills:"Skills",
+    about:"About",reviews:"Reviews",availability:"Availability",
+    book_now:"Book Now",back:"Back",
+    good_morning:"Good morning,",welcome:"Welcome,",
+    promo_title:"First booking free!",promo_sub:"Use code WIMW2026",promo_claim:"Claim",
+    hours:"Hours needed",labour:"Labour",travel:"Travel",est_total:"Estimated total",
+    your_details:"Your details",when:"When",describe:"Describe the work",
+    pay_via:"Pay via",booking_sent:"Booking sent!",
+    rate_title:"Rate Your Worker",submit_review:"Submit Review",thank_review:"Thank you!",
+    view_bookings:"View my bookings",sign_in:"Sign in",register:"Register",
+    earnings_today:"Today's earnings",rating:"Rating",
+    accept:"Accept",decline:"Decline",mark_done:"Mark as Done",
+    job_details:"Job details",my_earnings:"My Earnings",
+    this_week:"This week",this_month:"This month",
+    total_earned:"Total earned",jobs_done:"Jobs done",avg_rating:"Avg rating",
+    edit_profile:"Edit Profile",switch_role:"Switch role"
+  },
+  ml:{
+    app_name:"എന്റെ തൊഴിലാളി എവിടെ?",
+    need_worker:"എനിക്ക് ഒരു തൊഴിലാളി വേണം",
+    am_worker:"ഞാൻ ഒരു തൊഴിലാളിയാണ്",
+    home:"ഹോം",map:"മാപ്",bookings:"ബുക്കിംഗ്",chat:"ചാറ്റ്",profile:"പ്രൊഫൈൽ",
+    dashboard:"ഡാഷ്ബോർഡ്",jobs:"ജോലികൾ",earnings:"വരുമാനം",
+    search:"തൊഴിലാളിയെ തിരയൂ...",trending:"ട്രെൻഡിംഗ്",
+    sos_msg:"അടിയന്തര സഹായം? 30 മിനിറ്റിൽ",sos_btn:"SOS",
+    available:"ലഭ്യം",busy:"തിരക്ക്",book:"ബുക്ക്",view:"കാണൂ",per_hr:"/മണി",
+    all_workers:"എല്ലാ തൊഴിലാളികളും",total:"ആകെ",pending:"കാത്തിരിക്കുന്നു",
+    confirmed:"സ്ഥിരീകരിച്ചു",done:"പൂർത്തി",new_req:"പുതിയ അഭ്യർത്ഥനകൾ",active:"സജീവം",
+    rate_worker:"റേറ്റ് ചെയ്യൂ",send_wa:"WhatsApp",confirm_booking:"ബുക്ക് ചെയ്യൂ",
+    my_bookings:"എന്റെ ബുക്കിംഗ്",messages:"സന്ദേശങ്ങൾ",settings:"ക്രമീകരണം",
+    sign_out:"ഔട്ട്",saved:"സേവ് ചെയ്തവർ",payments:"പേയ്‌മെന്റ്",
+    notifications:"അറിയിപ്പ്",refer:"സുഹൃത്തിനെ ശുപാർശ ചെയ്യൂ",help:"സഹായം",
+    nearby:"ദൂരം അനുസരിച്ച്",estimate:"ചെലവ് കണക്ക്",skills:"നൈപുണ്യം",
+    about:"വിവരം",reviews:"അവലോകനം",availability:"ലഭ്യത",
+    book_now:"ഇപ്പോൾ ബുക്ക്",back:"തിരിച്ച്",
+    good_morning:"സുപ്രഭാതം,",welcome:"സ്വാഗതം,",
+    promo_title:"ആദ്യ ബുക്കിംഗ് സൌജന്യം!",promo_sub:"കോഡ്: WIMW2026",promo_claim:"നേടൂ",
+    hours:"മണിക്കൂർ",labour:"ലേബർ",travel:"യാത്ര",est_total:"ഏകദേശ ആകെ",
+    your_details:"നിങ്ങളുടെ വിവരം",when:"എപ്പോൾ",describe:"ജോലി വിവരിക്കൂ",
+    pay_via:"പേ ചെയ്യൂ",booking_sent:"ബുക്കിംഗ് അയച്ചു!",
+    rate_title:"തൊഴിലാളിയെ റേറ്റ് ചെയ്യൂ",submit_review:"സമർപ്പിക്കൂ",thank_review:"നന്ദി!",
+    view_bookings:"ബുക്കിംഗ് കാണൂ",sign_in:"സൈൻ ഇൻ",register:"രജിസ്റ്റർ",
+    earnings_today:"ഇന്നത്തെ വരുമാനം",rating:"റേറ്റിംഗ്",
+    accept:"സ്വീകരിക്കൂ",decline:"നിരസിക്കൂ",mark_done:"പൂർത്തിയായി",
+    job_details:"ജോലി വിവരം",my_earnings:"എന്റെ വരുമാനം",
+    this_week:"ഈ ആഴ്ച",this_month:"ഈ മാസം",
+    total_earned:"ആകെ സമ്പാദ്യം",jobs_done:"ജോലികൾ",avg_rating:"ശരാശരി",
+    edit_profile:"എഡിറ്റ്",switch_role:"റോൾ മാറ്റൂ"
+  }
+};
+function t(k){return(T[lang]&&T[lang][k])||T.en[k]||k}
+
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+const WORKERS=[
+  {id:1,name:"Arjun Nair",role:"Electrician",cat:"Electrical",dist:0.4,rating:4.9,reviews:38,rate:350,avail:true,bg:"#E6F1FB",tc:"#0C447C",ini:"AN",phone:"919447000001",emoji:"⚡",skills:["Wiring","Panel upgrade","AC fitting","Fault finding"],bio:"10 years experience. Licensed electrician. Available 7 days.",bio_ml:"10 വർഷം പരിചയം. ലൈസൻസ്ഡ് ഇലക്ട്രീഷ്യൻ.",mapX:52,mapY:38,rd:[{n:"Rahul M.",s:5,t:"Fixed our power issue in under an hour."},{n:"Sreeja K.",s:5,t:"Neat work, on time, fair pricing."},{n:"Binu T.",s:4,t:"Good job overall."}]},
+  {id:2,name:"Priya Menon",role:"Plumber",cat:"Plumbing",dist:0.7,rating:4.8,reviews:52,rate:300,avail:true,bg:"#E1F5EE",tc:"#085041",ini:"PM",phone:"919447000002",emoji:"🔧",skills:["Pipe repair","Drainage","Tank fitting"],bio:"8 years experience. Residential plumbing specialist.",bio_ml:"8 വർഷം പരിചയം. വീട്ടിലെ പ്ലംബിംഗ്.",mapX:62,mapY:52,rd:[{n:"Anil V.",s:5,t:"Best plumber I've hired."},{n:"Deepa R.",s:5,t:"Very thorough work."},{n:"Jomon P.",s:4,t:"Solved the problem quickly."}]},
+  {id:3,name:"Rajan Kumar",role:"Carpenter",cat:"Carpentry",dist:1.1,rating:4.7,reviews:29,rate:280,avail:false,bg:"#FAECE7",tc:"#712B13",ini:"RK",phone:"919447000003",emoji:"🪚",skills:["Furniture","Cabinets","Doors"],bio:"Custom furniture specialist. 12 years in the trade.",bio_ml:"ഇഷ്ടാനുസൃത ഫർണിച്ചർ. 12 വർഷം.",mapX:38,mapY:60,rd:[{n:"Maya S.",s:5,t:"Beautiful cabinet work."},{n:"Vinod N.",s:4,t:"Good quality work."},{n:"Latha R.",s:5,t:"Made exactly what I wanted."}]},
+  {id:4,name:"Lakshmi Das",role:"Cleaner",cat:"Cleaning",dist:0.9,rating:4.9,reviews:61,rate:200,avail:true,bg:"#FBEAF0",tc:"#72243E",ini:"LD",phone:"919447000004",emoji:"🧹",skills:["Deep clean","Kitchen","Post-renovation"],bio:"Trusted by 60+ families in Kochi.",bio_ml:"കൊച്ചിയിലെ 60+ കുടുംബങ്ങൾ.",mapX:57,mapY:65,rd:[{n:"Nisha J.",s:5,t:"Our house sparkles after every visit!"},{n:"George M.",s:5,t:"Reliable and trustworthy."},{n:"Anu K.",s:5,t:"Best cleaner we've had."}]},
+  {id:5,name:"Suresh Pillai",role:"Painter",cat:"Painting",dist:1.5,rating:4.6,reviews:22,rate:250,avail:true,bg:"#FAEEDA",tc:"#633806",ini:"SP",phone:"919447000005",emoji:"🎨",skills:["Interior","Exterior","Texture finish"],bio:"Specialises in texture and designer finishes.",bio_ml:"ടെക്സ്ചർ ഫിനിഷ് വിദഗ്ധൻ.",mapX:33,mapY:32,rd:[{n:"Remi T.",s:5,t:"Finished the whole flat in two days."},{n:"Shijo A.",s:4,t:"Good painter."},{n:"Bindu P.",s:4,t:"Clean work overall."}]},
+  {id:6,name:"Anitha George",role:"Gardener",cat:"Gardening",dist:1.8,rating:4.7,reviews:33,rate:180,avail:true,bg:"#EAF3DE",tc:"#27500A",ini:"AG",phone:"919447000006",emoji:"🌿",skills:["Landscaping","Pruning","Plant care"],bio:"Landscape designer with BSc in horticulture.",bio_ml:"ഉദ്യാന രൂപകൽപ്പനക്കാരി.",mapX:46,mapY:74,rd:[{n:"Simi J.",s:5,t:"Transformed our garden completely."},{n:"Arun K.",s:5,t:"So knowledgeable about plants."},{n:"Raji N.",s:4,t:"Consistent and caring."}]},
+  {id:7,name:"Deepa Raj",role:"AC Tech",cat:"Electrical",dist:2.0,rating:4.8,reviews:44,rate:400,avail:false,bg:"#E6F1FB",tc:"#0C447C",ini:"DR",phone:"919447000007",emoji:"❄️",skills:["AC service","Gas refill","Installation"],bio:"Certified AC tech. Emergency same-day service.",bio_ml:"സർട്ടിഫൈഡ് AC ടെക്നീഷ്യൻ.",mapX:70,mapY:36,rd:[{n:"Sanjay K.",s:5,t:"Fixed our AC fast!"},{n:"Meena V.",s:5,t:"Very knowledgeable."},{n:"Roshan P.",s:4,t:"Good service."}]},
+  {id:8,name:"Manoj Babu",role:"Welder",cat:"Welding",dist:2.3,rating:4.5,reviews:17,rate:320,avail:true,bg:"#F1EFE8",tc:"#444441",ini:"MB",phone:"919447000008",emoji:"🔩",skills:["Gates","Grills","Structural"],bio:"Custom metal fabrication. 15 years experience.",bio_ml:"ലോഹ നിർമ്മാണം. 15 വർഷം.",mapX:26,mapY:52,rd:[{n:"Tijo M.",s:5,t:"Made a beautiful gate."},{n:"Pradeep R.",s:4,t:"Solid work."},{n:"Leena S.",s:4,t:"On time and professional."}]},
+];
+
+let BOOKINGS=[
+  {id:1,worker:"Arjun Nair",role:"Electrician",date:"Apr 20",time:"Morning",status:"confirmed",amount:750,ini:"AN",bg:"#E6F1FB",tc:"#0C447C"},
+  {id:2,worker:"Priya Menon",role:"Plumber",date:"Apr 19",time:"Afternoon",status:"pending",amount:650,ini:"PM",bg:"#E1F5EE",tc:"#085041"},
+  {id:3,worker:"Lakshmi Das",role:"Cleaner",date:"Apr 18",time:"Morning",status:"done",amount:800,ini:"LD",bg:"#FBEAF0",tc:"#72243E"},
+  {id:4,worker:"Suresh Pillai",role:"Painter",date:"Apr 21",time:"Evening",status:"pending",amount:1300,ini:"SP",bg:"#FAEEDA",tc:"#633806"},
+];
+
+const CCHATS=[
+  {id:1,name:"Arjun Nair",ini:"AN",bg:"#E6F1FB",tc:"#0C447C",preview:"I'll be there by 9am tomorrow",time:"9:12 AM",unread:2,msgs:[{f:"them",t:"Hello! I saw your booking request."},{f:"me",t:"Hi! I need help with my switchboard."},{f:"them",t:"I'll be there by 9am tomorrow"}]},
+  {id:2,name:"Priya Menon",ini:"PM",bg:"#E1F5EE",tc:"#085041",preview:"Can you share the address?",time:"Yesterday",unread:0,msgs:[{f:"them",t:"Saw your plumbing request."},{f:"me",t:"Yes, leaking pipe under the kitchen sink."},{f:"them",t:"Can you share the address?"}]},
+];
+
+const JOB_REQUESTS=[
+  {id:1,customer:"Rahul Menon",phone:"9846100001",job:"Switchboard repair",desc:"Main switchboard is sparking. Need urgent fix.",date:"Today",time:"Morning",loc:"Panampilly Nagar",dist:"0.8 km",amount:700,urgent:true,status:"new"},
+  {id:2,customer:"Deepa Varghese",phone:"9846100002",job:"New AC installation",desc:"Split AC 1.5 ton installation in bedroom.",date:"Apr 22",time:"Afternoon",loc:"Edapally",dist:"2.1 km",amount:1200,urgent:false,status:"new"},
+  {id:3,customer:"Sanjay Nair",phone:"9846100003",job:"Wiring fault",desc:"Tripping issue in kitchen circuit.",date:"Apr 23",time:"Morning",loc:"Vytilla",dist:"1.4 km",amount:500,urgent:false,status:"new"},
+];
+let ACTIVE_JOBS=[
+  {id:4,customer:"Priya Thomas",phone:"9846100004",job:"Panel upgrade",desc:"Upgrade distribution board.",date:"Apr 20",time:"9am",loc:"Marine Drive",dist:"1.2 km",amount:2200,status:"confirmed"},
+];
+
+const WCHATS=[
+  {id:1,name:"Priya Thomas",ini:"PT",bg:"#FBEAF0",tc:"#72243E",preview:"What time can you come?",time:"8:45 AM",unread:1,msgs:[{f:"them",t:"Hi! Booked you for tomorrow."},{f:"me",t:"Confirmed!"},{f:"them",t:"What time can you come?"}]},
+  {id:2,name:"Support",ini:"SW",bg:"#EAF3DE",tc:"#27500A",preview:"3 new job requests today!",time:"8:00 AM",unread:0,msgs:[{f:"them",t:"You have 3 new job requests today!"},{f:"me",t:"Great, thanks!"}]},
+];
+
+const CATS=["All","Electrical","Plumbing","Carpentry","Cleaning","Painting","Gardening","Welding"];
+const CAT_EM={"All":"🔍","Electrical":"⚡","Plumbing":"🔧","Carpentry":"🪚","Cleaning":"🧹","Painting":"🎨","Gardening":"🌿","Welding":"🔩"};
+const CAT_BG={"All":"#F1EFE8","Electrical":"#E6F1FB","Plumbing":"#E1F5EE","Carpentry":"#FAECE7","Cleaning":"#FBEAF0","Painting":"#FAEEDA","Gardening":"#EAF3DE","Welding":"#F1EFE8"};
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+const ACCENT_C=()=>ROLE==="customer"?"var(--blue)":"var(--green)";
+const ACCENT_BG=()=>ROLE==="customer"?"var(--blue2)":"var(--green2)";
+const ACCENT_TC=()=>ROLE==="customer"?"var(--blue3)":"var(--green3)";
+const starsStr=r=>"★".repeat(Math.floor(r))+(r%1>=0.5?"½":"")+" "+r.toFixed(1);
+
+/* ══════════════════════════════════════════
+   SPLASH → ROLE SELECT
+══════════════════════════════════════════ */
+window.onload=()=>{
+  setTimeout(()=>{
+    document.getElementById("splash").classList.add("hide");
+    setTimeout(()=>{
+      document.getElementById("splash").style.display="none";
+      document.getElementById("role-select").style.display="flex";
+      document.getElementById("role-select").style.flexDirection="column";
+    },600);
+  },2000);
+};
+
+function toggleLangRS(){
+  lang=lang==="en"?"ml":"en";
+  document.getElementById("rs-lang-val").textContent=lang==="en"?"English":"മലയാളം";
+  const lp=document.getElementById("lang-pill");if(lp)lp.textContent="🌐 "+(lang==="en"?"EN":"മല");
+}
+
+/* ══════════════════════════════════════════
+   ROLE CHOICE → ONBOARDING
+══════════════════════════════════════════ */
+function chooseRole(role){
+  ROLE=role;obStep=0;
+  document.getElementById("role-select").style.display="none";
+  buildOnboarding();
+  document.getElementById("onboard").style.display="flex";
+  document.getElementById("onboard").style.flexDirection="column";
+}
+
+function buildOnboarding(){
+  const slides=ROLE==="customer"?[
+    {em:"📍",title:"Where Is My Worker",sub:"Find verified skilled workers near you in Kochi — instantly."},
+    {em:"📅",title:lang==="ml"?"ഇൻസ്റ്റന്റ് ബുക്കിംഗ്":"Instant Booking",sub:"Pick a worker, choose a time, get a cost estimate and confirm in 2 minutes."},
+    {em:"⭐",title:lang==="ml"?"വിശ്വസ്ത കമ്മ്യൂണിറ്റി":"Trusted Community",sub:"Real reviews from real customers. Rate every job to help your community."},
+  ]:[
+    {em:"💼",title:"Get More Jobs",sub:"Connect with customers near you who need your skills right now."},
+    {em:"📲",title:"Manage Bookings",sub:"Accept requests, set your schedule and track everything in one place."},
+    {em:"💰",title:"Earn More",sub:"Track earnings, get paid faster and build your reputation with reviews."},
+  ];
+  const color=ROLE==="customer"?"var(--blue)":"var(--green)";
+  const sl=document.getElementById("ob-slides");
+  sl.style.width=(slides.length*100)+"%";
+  sl.innerHTML=slides.map(s=>`<div class="ob-slide" style="width:${100/slides.length}%"><div class="ob-emoji">${s.em}</div><div class="ob-title">${s.title}</div><div class="ob-sub">${s.sub}</div></div>`).join("");
+  const dt=document.getElementById("ob-dots");
+  dt.innerHTML=slides.map((_,i)=>`<div class="ob-dot${i===0?" active":""}" id="od${i}" style="${i===0?"background:"+color+";width:24px;border-radius:4px":""}"></div>`).join("");
+  document.getElementById("ob-nxt").style.background=ROLE==="customer"?"var(--blue)":"var(--green)";
+  obStep=0;
+}
+
+function obNext(skip){
+  const total=document.querySelectorAll(".ob-slide").length;
+  obStep++;
+  if(obStep>=total||skip){
+    document.getElementById("onboard").style.display="none";
+    buildLogin();
+    document.getElementById("login-screen").style.display="flex";
+    document.getElementById("login-screen").style.flexDirection="column";
+    return;
+  }
+  document.getElementById("ob-slides").style.transform=`translateX(-${obStep*(100/total)*total}%)`;
+  for(let i=0;i<total;i++){
+    const d=document.getElementById("od"+i);if(!d)continue;
+    const on=i===obStep;
+    const color=ROLE==="customer"?"var(--blue)":"var(--green)";
+    d.style.background=on?color:"var(--border2)";
+    d.style.width=on?"24px":"8px";d.style.borderRadius=on?"4px":"50%";
+  }
+  if(obStep===total-1)document.getElementById("ob-nxt").textContent="Get Started →";
+}
+
+/* ══════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════ */
+function buildLogin(){
+  const isC=ROLE==="customer";
+  const col=isC?"var(--blue)":"var(--green)";
+  const lh=document.getElementById("lh");
+  const lb=document.getElementById("lb");
+  lh.style.background=isC?"var(--blue)":"var(--green)";
+  lh.innerHTML=`
+    <div style="width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 14px">${isC?"🏠":"👷"}</div>
+    <div style="font-size:22px;font-weight:800;color:#fff">${isC?t("need_worker"):t("am_worker")}</div>
+    <div style="font-size:14px;color:rgba(255,255,255,0.75);margin-top:5px">${t("app_name")}</div>
+  `;
+  const fc=`border-color:${isC?"var(--blue)":"var(--green)"}`;
+  lb.innerHTML=`
+    <div class="ltabs" style="margin-bottom:22px">
+      <div class="ltab active" id="lt0" onclick="setLT(0)">${t("sign_in")}</div>
+      <div class="ltab" id="lt1" onclick="setLT(1)">${t("register")}</div>
+    </div>
+    <div id="lf0">
+      <input class="finp" type="tel" placeholder="+91 98460 00000" id="l-ph"/>
+      <input class="finp" type="password" placeholder="Password" id="l-pw"/>
+      <button class="btn-full" onclick="doLogin()" style="background:${isC?"var(--blue)":"var(--green)"};color:#fff;border:none;border-radius:var(--radius-lg);font-weight:700;padding:14px;margin-bottom:12px">${t("sign_in")}</button>
+      <button class="btn-full btn-s" onclick="doLogin()">📱 OTP Login</button>
+    </div>
+    <div id="lf1" style="display:none">
+      <input class="finp" placeholder="Full name" id="r-name"/>
+      <input class="finp" type="tel" placeholder="Phone (WhatsApp)" id="r-ph"/>
+      ${!isC?`<select class="finp" id="r-trade"><option value="">Select your trade</option><option>Electrician</option><option>Plumber</option><option>Carpenter</option><option>Cleaner</option><option>Painter</option><option>Gardener</option><option>Welder</option><option>AC Technician</option><option>Mason</option></select><input class="finp" type="number" placeholder="Hourly rate (₹)" id="r-rate"/>`:`<select class="finp" id="r-city"><option>Kochi</option><option>Thiruvananthapuram</option><option>Kozhikode</option></select>`}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;margin-bottom:10px;border-top:1px solid var(--border)"><span style="font-size:14px;color:var(--text2)">Language / ഭാഷ</span><span style="font-size:14px;font-weight:700;color:${col};cursor:pointer" onclick="toggleLang()" id="ll-v">${lang==="en"?"English":"മലയാളം"}</span></div>
+      <button class="btn-full" onclick="doRegister()" style="background:${isC?"var(--blue)":"var(--green)"};color:#fff;border:none;border-radius:var(--radius-lg);font-weight:700;padding:14px">Create account</button>
+    </div>
+    <div style="text-align:center;padding:20px 0 8px;font-size:13px;color:var(--text3)">
+      ${isC?`Are you a worker? `:`Looking to hire? `}
+      <span style="color:${col};font-weight:700;cursor:pointer" onclick="switchRoleDirect()">${isC?t("am_worker"):t("need_worker")} →</span>
+    </div>
+  `;
+}
+
+let lTab=0;
+function setLT(i){
+  lTab=i;
+  document.querySelectorAll(".ltab").forEach(x=>x.classList.remove("active"));
+  document.getElementById("lt"+i).classList.add("active");
+  document.getElementById("lf0").style.display=i===0?"block":"none";
+  document.getElementById("lf1").style.display=i===1?"block":"none";
+}
+
+function doLogin(){
+  const ph=document.getElementById("l-ph").value.trim();
+  if(!ph){alert("Please enter your phone number.");return;}
+  userPhone=ph;userName=ROLE==="customer"?"Ravi Krishnan":"Arjun Nair";
+  launchApp();
+}
+function doRegister(){
+  const n=document.getElementById("r-name").value.trim();
+  const ph=document.getElementById("r-ph").value.trim();
+  if(!n||!ph){alert("Please enter name and phone.");return;}
+  userName=n;userPhone=ph;
+  if(ROLE==="worker"){
+    const tr=document.getElementById("r-trade");if(tr&&tr.value)workerRole2=tr.value;
+    const rt=document.getElementById("r-rate");if(rt&&rt.value)workerRate=parseInt(rt.value)||350;
+  }
+  launchApp();
+}
+
+function switchRoleDirect(){
+  ROLE=ROLE==="customer"?"worker":"customer";
+  buildLogin();
+}
+
+function switchRolePrompt(){
+  if(confirm("Switch to "+(ROLE==="customer"?"Worker":"Customer")+" mode?")){
+    ROLE=ROLE==="customer"?"worker":"customer";
+    currentScreen="home";
+    activeCat="All";
+    launchApp();
+  }
+}
+
+function launchApp(){
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("app").style.display="flex";
+  document.getElementById("app").style.flexDirection="column";
+  const lp=document.getElementById("lang-pill");lp.style.display="block";lp.style.color=ACCENT_C();
+  const rp=document.getElementById("role-pill");rp.style.display="block";rp.textContent=(ROLE==="customer"?"🏠 "+t("need_worker").split(" ")[2]:"👷 Worker");rp.style.color=ACCENT_C();
+  buildTopBar();buildNav();
+  showScreen("home");
+}
+
+/* ══════════════════════════════════════════
+   TOP BAR
+══════════════════════════════════════════ */
+function buildTopBar(){
+  const tb=document.getElementById("top-bar");
+  tb.style.background=ACCENT_C();
+  if(ROLE==="customer"){
+    tb.innerHTML=`
+      <div>
+        <div style="color:#fff;font-size:15px;font-weight:700">📍 Kochi, Kerala</div>
+        <div style="color:rgba(255,255,255,0.7);font-size:11px;margin-top:1px">Tap to change</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div style="position:relative" onclick="openDetail('Notifications',notifHTML())"><div class="icon-btn">🔔</div><div class="nbadge" style="border-color:var(--blue)"></div></div>
+        <div class="icon-btn" onclick="showScreen('profile')">👤</div>
+      </div>
+    `;
+  } else {
+    tb.style.background="var(--green)";
+    tb.innerHTML=`
+      <div>
+        <div style="color:#fff;font-size:16px;font-weight:800">${userName}</div>
+        <div style="color:rgba(255,255,255,0.7);font-size:12px;margin-top:1px">${workerRole2} · Kochi</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="online-tog" onclick="toggleOnline()" id="otog">
+          <div style="width:9px;height:9px;border-radius:50%;background:#fff" id="odot"></div>
+          <span style="color:#fff;font-size:13px;font-weight:700" id="olbl">${t("online")}</span>
+        </div>
+        <div class="icon-btn" onclick="showScreen('profile')" style="background:rgba(255,255,255,0.18)">👤</div>
+      </div>
+    `;
+  }
+}
+
+function toggleOnline(){
+  isOnline=!isOnline;
+  const dot=document.getElementById("odot");const lbl=document.getElementById("olbl");const tog=document.getElementById("otog");
+  if(dot)dot.style.background=isOnline?"#fff":"rgba(255,255,255,0.4)";
+  if(lbl)lbl.textContent=isOnline?t("online"):t("offline");
+  if(tog)tog.style.background=isOnline?"rgba(255,255,255,0.18)":"rgba(0,0,0,0.18)";
+}
+
+/* ══════════════════════════════════════════
+   NAV
+══════════════════════════════════════════ */
+function buildNav(){
+  const nb=document.getElementById("bnav");
+  const items=ROLE==="customer"?[
+    {id:"home",ico:`<path d="M3 9.5L11 3l8 6.5V19a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" fill="none"/><rect x="8" y="13" width="6" height="7" rx="1" fill="none"/>`,lbl:t("home")},
+    {id:"map",ico:`<circle cx="11" cy="9" r="5" fill="none"/><path d="M11 14c-4 5.5-7 5.5-7 8h14c0-2.5-3-2.5-7-8z" fill="none"/>`,lbl:t("map")},
+    {id:"bookings",ico:`<rect x="3" y="4" width="16" height="16" rx="2" fill="none"/><path d="M7 2v4M15 2v4M3 10h16"/>`,lbl:t("bookings")},
+    {id:"chat",ico:`<path d="M4 4h14a1 1 0 011 1v9a1 1 0 01-1 1H7l-4 3V5a1 1 0 011-1z" fill="none"/>`,lbl:t("chat")},
+    {id:"profile",ico:`<circle cx="11" cy="7" r="4" fill="none"/><path d="M3 19c0-4 3.6-7 8-7s8 3 8 7"/>`,lbl:t("profile")},
+  ]:[
+    {id:"home",ico:`<path d="M3 9.5L11 3l8 6.5V19a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z" fill="none"/><rect x="8" y="13" width="6" height="7" rx="1" fill="none"/>`,lbl:t("dashboard")},
+    {id:"jobs",ico:`<rect x="3" y="4" width="16" height="16" rx="2" fill="none"/><path d="M7 2v4M15 2v4M3 10h16"/>`,lbl:t("jobs")},
+    {id:"earnings",ico:`<rect x="2" y="6" width="18" height="13" rx="2" fill="none"/><circle cx="11" cy="13" r="2" fill="none"/><path d="M6 6V5a2 2 0 012-2h6a2 2 0 012 2v1"/>`,lbl:t("earnings")},
+    {id:"chat",ico:`<path d="M4 4h14a1 1 0 011 1v9a1 1 0 01-1 1H7l-4 3V5a1 1 0 011-1z" fill="none"/>`,lbl:t("messages")},
+    {id:"profile",ico:`<circle cx="11" cy="7" r="4" fill="none"/><path d="M3 19c0-4 3.6-7 8-7s8 3 8 7"/>`,lbl:t("profile")},
+  ];
+  nb.innerHTML=items.map(it=>`<div class="bni" id="bni-${it.id}" onclick="showScreen('${it.id}')">
+    <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="var(--text3)" stroke-width="1.8">${it.ico}</svg>
+    <span class="bni-lbl" id="bnl-${it.id}">${it.lbl}</span>
+  </div>`).join("");
+}
+
+function setNav(id){
+  document.querySelectorAll(".bni").forEach(n=>n.classList.remove("active"));
+  const a=document.getElementById("bni-"+id);if(!a)return;
+  a.classList.add("active");
+  const lbl=document.getElementById("bnl-"+id);if(lbl)lbl.style.color=ACCENT_C();
+  a.querySelectorAll("path,circle,rect,line").forEach(p=>{if(p.getAttribute("stroke"))p.setAttribute("stroke",ACCENT_C());});
+}
+
+/* ══════════════════════════════════════════
+   SCREENS
+══════════════════════════════════════════ */
+function showScreen(name){
+  currentScreen=name;setNav(name);closeDetail();
+  const b=document.getElementById("scroll-body");b.scrollTop=0;
+  if(ROLE==="customer"){
+    if(name==="home")renderCHome(b);
+    else if(name==="map")renderCMap(b);
+    else if(name==="bookings")renderCBookings(b);
+    else if(name==="chat")renderCChat(b);
+    else if(name==="profile")renderCProfile(b);
+  } else {
+    if(name==="home")renderWHome(b);
+    else if(name==="jobs")renderWJobs(b);
+    else if(name==="earnings")renderWEarnings(b);
+    else if(name==="chat")renderWChat(b);
+    else if(name==="profile")renderWProfile(b);
+  }
+}
+
+function openDetail(title,html){
+  const dh=document.getElementById("dhead");dh.style.background=ACCENT_C();
+  document.getElementById("dhead-text").textContent=title;
+  document.getElementById("dbody").innerHTML=html;
+  document.getElementById("detail-screen").classList.add("show");
+  document.getElementById("dbody").scrollTop=0;
+}
+function closeDetail(){document.getElementById("detail-screen").classList.remove("show");}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — HOME
+══════════════════════════════════════════ */
+function renderCHome(el){
+  let list=WORKERS.filter(w=>activeCat==="All"||w.cat===activeCat);
+  el.innerHTML=`
+    <div style="background:var(--blue);padding:0 16px 18px;margin-top:-1px">
+      <div style="color:rgba(255,255,255,0.75);font-size:13px">${t("good_morning")}</div>
+      <div style="color:#fff;font-size:20px;font-weight:800;margin-bottom:14px">${t("welcome")} ${userName||"there"} 👋</div>
+      <div style="background:var(--bg);border-radius:14px;display:flex;align-items:center;gap:10px;padding:12px 15px;box-shadow:var(--shadow)">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="6.5" cy="6.5" r="5" stroke="var(--text3)" stroke-width="1.5"/><path d="M11 11l3 3" stroke="var(--text3)" stroke-width="1.5"/></svg>
+        <input placeholder="${t("search")}" id="hs" oninput="fHome()" style="border:none;outline:none;font-size:14px;flex:1;background:transparent;color:var(--text)"/>
+        <button onclick="alert('Filter options coming soon!')" style="background:var(--blue2);border:none;border-radius:8px;padding:6px 11px;font-size:12px;font-weight:700;color:var(--blue3);cursor:pointer">Filter</button>
+      </div>
+    </div>
+    <div style="margin:12px 16px;background:var(--purple2);border-radius:var(--radius-lg);padding:15px 16px;display:flex;justify-content:space-between;align-items:center">
+      <div><div style="font-size:14px;font-weight:800;color:var(--purple3)">${t("promo_title")}</div><div style="font-size:12px;color:var(--purple);margin-top:3px">${t("promo_sub")}</div></div>
+      <div style="background:var(--purple);color:var(--purple2);font-size:12px;padding:8px 14px;border-radius:var(--radius);font-weight:800;cursor:pointer">${t("promo_claim")}</div>
+    </div>
+    <div style="display:flex;gap:10px;padding:6px 16px 10px;overflow-x:auto">
+      ${CATS.map(c=>`<div onclick="setCat('${c}')" style="display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;flex-shrink:0">
+        <div style="width:52px;height:52px;border-radius:15px;background:${CAT_BG[c]};display:flex;align-items:center;justify-content:center;font-size:24px;border:2px solid ${c===activeCat?"var(--blue)":"transparent"}">${CAT_EM[c]}</div>
+        <div style="font-size:10px;color:${c===activeCat?"var(--blue)":"var(--text2)"};font-weight:${c===activeCat?"800":"600"}">${c==="All"?"All":c}</div>
+      </div>`).join("")}
+    </div>
+    <div class="sec-head"><span class="sec-title">${t("trending")}</span></div>
+    <div style="display:flex;gap:10px;padding:0 16px 14px;overflow-x:auto">
+      ${[{r:"Electricians",n:12,p:90},{r:"Cleaners",n:8,p:65},{r:"Plumbers",n:6,p:50},{r:"Painters",n:5,p:42}].map(x=>`<div class="trend-card"><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px">${x.r}</div><div style="font-size:11px;color:var(--text2)">${x.n} ${t("available")}</div><div style="height:4px;border-radius:2px;background:var(--blue);margin-top:8px;width:${x.p}%"></div></div>`).join("")}
+    </div>
+    <div style="margin:0 16px 12px;background:var(--red2);border:1px solid var(--red3);border-radius:var(--radius-lg);padding:13px 15px;display:flex;align-items:center;gap:10px">
+      <span style="font-size:22px">🚨</span>
+      <span style="font-size:13px;color:var(--red3);flex:1;font-weight:500">${t("sos_msg")}</span>
+      <button onclick="alert('SOS! Connecting to nearest worker...')" style="background:var(--red);color:#fff;border:none;border-radius:9px;padding:9px 16px;font-size:13px;font-weight:800;cursor:pointer">${t("sos_btn")}</button>
+    </div>
+    <div class="sec-head"><span class="sec-title">${activeCat==="All"?t("all_workers"):activeCat} (${list.length})</span><span class="sec-link" style="color:var(--blue)">Sort</span></div>
+    <div id="wlist">${list.map(wCard).join("")}</div>
+    <div style="height:8px"></div>
+  `;
+}
+function fHome(){const q=document.getElementById("hs").value.toLowerCase();const l=WORKERS.filter(w=>(activeCat==="All"||w.cat===activeCat)&&(w.name.toLowerCase().includes(q)||w.role.toLowerCase().includes(q)));const e=document.getElementById("wlist");if(e)e.innerHTML=l.map(wCard).join("")||`<div style="text-align:center;padding:2rem;color:var(--text3)">No workers found</div>`;}
+function setCat(c){activeCat=c;showScreen("home");}
+
+function wCard(w){return`<div class="worker-card" onclick="openWDetail(${w.id})">
+  <div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px">
+    <div class="av" style="background:${w.bg};color:${w.tc};width:50px;height:50px;font-size:15px">${w.ini}</div>
+    <div style="flex:1"><div style="font-size:15px;font-weight:800;color:var(--text)">${w.name}</div><div style="font-size:13px;color:var(--text2)">${w.role}</div><div style="display:flex;gap:8px;font-size:11px;color:var(--text3);margin-top:4px"><span style="color:var(--amber)">★ ${w.rating}</span><span>${w.reviews} reviews</span><span>${w.dist} km</span></div></div>
+    <span class="badge ${w.avail?"b-avail":"b-busy"}">${w.avail?t("available"):t("busy")}</span>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:16px;font-weight:800;color:var(--text)">₹${w.rate}<span style="font-size:12px;font-weight:500;color:var(--text2)">${t("per_hr")}</span></span>
+    <div style="display:flex;gap:7px" onclick="event.stopPropagation()">
+      <button class="btn-p" style="padding:9px 16px;font-size:13px;background:var(--blue)" onclick="openBookForm(${w.id})">${t("book")}</button>
+      <button class="btn-s" style="padding:9px 12px;font-size:13px" onclick="openWDetail(${w.id})">${t("view")}</button>
+      <button class="btn-wa" style="padding:9px 12px;font-size:13px" onclick="waW(${w.id})">WA</button>
+    </div>
+  </div>
+</div>`;}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — WORKER DETAIL
+══════════════════════════════════════════ */
+function openWDetail(id){
+  const w=WORKERS.find(x=>x.id===id);currentWorker=w;bookHours=2;
+  const bio=lang==="ml"?w.bio_ml:w.bio;
+  openDetail(w.name,`
+    <div style="background:var(--blue);padding:20px 16px;display:flex;gap:14px;align-items:center">
+      <div class="av" style="background:${w.bg};color:${w.tc};width:60px;height:60px;font-size:20px">${w.ini}</div>
+      <div><div style="color:#fff;font-size:18px;font-weight:800">${w.name}</div><div style="color:rgba(255,255,255,0.75);font-size:13px">${w.role} · ${w.dist} km</div><span class="badge ${w.avail?"b-avail":"b-busy"}" style="margin-top:7px;display:inline-block">${w.avail?t("available"):t("busy")}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)">
+      <div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">${w.rating}</div><div style="font-size:11px;color:var(--text2)">Rating</div></div>
+      <div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">${w.reviews}</div><div style="font-size:11px;color:var(--text2)">${t("reviews")}</div></div>
+      <div style="padding:14px 8px;text-align:center"><div style="font-size:18px;font-weight:800;color:var(--text)">₹${w.rate}</div><div style="font-size:11px;color:var(--text2)">${t("per_hr")}</div></div>
+    </div>
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:7px">${t("about")}</div><div style="font-size:14px;color:var(--text2);line-height:1.6">${bio}</div></div>
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:8px">${t("skills")}</div><div style="display:flex;gap:8px;flex-wrap:wrap">${w.skills.map(s=>`<span style="font-size:12px;padding:6px 13px;border-radius:100px;border:1.5px solid var(--border2);color:var(--text2);background:var(--bg2);font-weight:600">${s}</span>`).join("")}</div></div>
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:9px">${t("availability")}</div><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d,i)=>`<div style="text-align:center;padding:7px 2px;border-radius:9px;background:${i<5?"var(--green2)":"var(--bg2)"};font-size:10px;font-weight:700;color:${i<5?"var(--green3)":"var(--text3)"}">${d}</div>`).join("")}</div></div>
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px">${t("estimate")}</div>
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span style="font-size:13px;color:var(--text2)">${t("hours")}</span><input type="range" min="1" max="8" value="2" step="1" id="ch" oninput="updC(${w.rate})" style="flex:1"/><span style="font-size:15px;font-weight:800;min-width:30px" id="chv">2h</span></div>
+      <div style="background:var(--bg2);border-radius:var(--radius);padding:12px 14px;border:1px solid var(--border)"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:5px"><span>${t("labour")}</span><span id="cb">₹${w.rate*2}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:5px"><span>${t("travel")}</span><span>₹50</span></div><div style="display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:var(--text);padding-top:8px;border-top:1px solid var(--border)"><span>${t("est_total")}</span><span id="ct">₹${w.rate*2+50}</span></div></div>
+    </div>
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div style="font-size:14px;font-weight:800;color:var(--text);margin-bottom:10px">${t("reviews")}</div>${w.rd.map(r=>`<div style="background:var(--bg2);border-radius:var(--radius);padding:12px;margin-bottom:9px;border:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:13px;font-weight:700;color:var(--text)">${r.n}</span><span style="color:var(--amber)">${"★".repeat(r.s)}</span></div><div style="font-size:13px;color:var(--text2);line-height:1.5">${r.t}</div></div>`).join("")}</div>
+    <div style="padding:16px;display:flex;gap:10px"><button class="btn-full btn-p" onclick="closeDetail();openBookForm(${w.id})" style="flex:2;background:var(--blue)">${t("book_now")}</button><button class="btn-full btn-wa" onclick="waW(${w.id})" style="flex:1">WA</button></div>
+    <div style="height:10px"></div>
+  `);
+}
+function updC(rate){const h=parseInt(document.getElementById("ch").value);bookHours=h;document.getElementById("chv").textContent=h+"h";document.getElementById("cb").textContent="₹"+(rate*h);document.getElementById("ct").textContent="₹"+(rate*h+50);}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — BOOK FORM
+══════════════════════════════════════════ */
+function openBookForm(id){
+  const w=WORKERS.find(x=>x.id===id);currentWorker=w;
+  openDetail(t("book")+" "+w.name,`
+    <div style="padding:16px">
+      <div style="display:flex;gap:12px;align-items:center;background:var(--bg2);border-radius:var(--radius-lg);padding:12px;margin-bottom:20px"><div class="av" style="background:${w.bg};color:${w.tc};width:44px;height:44px;font-size:14px">${w.ini}</div><div><div style="font-size:14px;font-weight:800;color:var(--text)">${w.name}</div><div style="font-size:13px;color:var(--text2)">${w.role} · ₹${w.rate}${t("per_hr")}</div></div></div>
+      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:12px">${t("your_details")}</div>
+      <input placeholder="Full name" id="bn" style="margin-bottom:10px"/><input placeholder="Phone (WhatsApp)" id="bp" type="tel" style="margin-bottom:10px"/><input placeholder="Address" id="ba" style="margin-bottom:20px"/>
+      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:12px">${t("when")}</div>
+      <input type="date" id="bd" style="margin-bottom:10px"/><select id="bt" style="margin-bottom:20px"><option value="">Choose time</option><option>Morning 8–12</option><option>Afternoon 12–5</option><option>Evening 5–8</option></select>
+      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:12px">${t("describe")}</div>
+      <textarea id="bdesc" placeholder="E.g. Fix leaking pipe under kitchen sink..." style="min-height:75px;resize:vertical;margin-bottom:20px"></textarea>
+      <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:12px">${t("pay_via")}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px">${["UPI / GPay","Cash on site","Debit/Credit card","Net banking"].map((p,i)=>`<div id="py${i}" onclick="selPay(${i})" style="padding:11px;border-radius:var(--radius);border:1.5px solid var(--border2);font-size:13px;text-align:center;cursor:pointer;color:var(--text2);font-weight:600">${p}</div>`).join("")}</div>
+      <div style="background:var(--bg2);border-radius:var(--radius);padding:13px;margin-bottom:20px;border:1px solid var(--border)"><div style="font-size:13px;color:var(--text2)">${t("est_total")} (${bookHours}h)</div><div style="font-size:20px;font-weight:800;color:var(--text);margin-top:3px">₹${w.rate*bookHours+50}</div></div>
+      <button class="btn-full btn-wa" onclick="doWA(${w.id})" style="margin-bottom:10px">${t("send_wa")}</button>
+      <button class="btn-full btn-p" onclick="doBook('${w.name}',${w.id})" style="background:var(--blue)">${t("confirm_booking")}</button>
+    </div><div style="height:10px"></div>
+  `);
+}
+function selPay(i){for(let j=0;j<4;j++){const e=document.getElementById("py"+j);if(e){e.style.background=j===i?"var(--blue2)":"";e.style.borderColor=j===i?"var(--blue)":"var(--border2)";e.style.color=j===i?"var(--blue3)":"var(--text2)";}}}
+function doBook(wname,wid){
+  const name=document.getElementById("bn").value.trim();const phone=document.getElementById("bp").value.trim();const date=document.getElementById("bd").value;const time=document.getElementById("bt").value;
+  if(!name||!phone||!date||!time){alert("Please fill in all required fields.");return;}
+  const w=WORKERS.find(x=>x.id===wid);const total=w?w.rate*bookHours+50:0;const ref="WIMW"+Math.floor(Math.random()*9000+1000);
+  document.getElementById("dbody").innerHTML=`<div style="padding:3rem 20px;text-align:center"><div style="font-size:56px;margin-bottom:16px">✅</div><div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px">${t("booking_sent")}</div><div style="font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:24px">${wname} will call you on <strong>${phone}</strong> to confirm.</div><div style="background:var(--green2);border-radius:var(--radius-lg);padding:16px;margin-bottom:24px;text-align:left"><div style="font-size:13px;font-weight:800;color:var(--green3);margin-bottom:5px">Booking #${ref}</div><div style="font-size:14px;color:var(--green3)">${wname} · ${date} · ${time}</div><div style="font-size:13px;color:var(--green3);margin-top:5px">Total: ₹${total}</div></div><button class="btn-full btn-p" onclick="closeDetail();showScreen('bookings')" style="background:var(--blue);margin-bottom:10px">${t("view_bookings")}</button><button class="btn-full btn-wa" onclick="doWA(${wid})">${t("send_wa")}</button></div>`;
+}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — MAP
+══════════════════════════════════════════ */
+function renderCMap(el){
+  el.innerHTML=`
+    <div style="padding:14px 16px 8px;font-size:16px;font-weight:800;color:var(--text)">📍 Workers near you</div>
+    <div class="map-area" style="background:#d4e8f0">
+      <div class="map-road" style="top:35%;left:0;right:0;height:2px"></div><div class="map-road" style="top:62%;left:0;right:0;height:2px"></div>
+      <div class="map-road" style="left:42%;top:0;bottom:0;width:2px"></div><div class="map-road" style="left:68%;top:0;bottom:0;width:2px"></div>
+      ${WORKERS.map(w=>`<div class="map-pin" style="left:${w.mapX}%;top:${w.mapY}%" onclick="openWDetail(${w.id})"><div class="map-pin-dot" style="background:${w.avail?"#1D9E75":"#D85A30"}">${w.ini}</div><div class="map-pin-lbl">${w.name.split(" ")[0]}</div></div>`).join("")}
+      <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)"><div class="you-dot"></div></div>
+      <div class="floating-card"><div class="av" style="background:#E6F1FB;color:#0C447C;width:40px;height:40px;font-size:13px">AN</div><div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--text)">Arjun Nair</div><div style="font-size:12px;color:var(--text2)">0.4 km · Electrician · ₹350/hr</div></div><button class="btn-p" style="padding:9px 13px;font-size:12px;background:var(--blue)" onclick="openBookForm(1)">${t("book")}</button></div>
+    </div>
+    <div style="padding:14px 16px 8px;font-size:15px;font-weight:800;color:var(--text)">${t("nearby")}</div>
+    ${[...WORKERS].sort((a,b)=>a.dist-b.dist).map(w=>`<div style="display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);cursor:pointer" onclick="openWDetail(${w.id})"><div class="av" style="background:${w.bg};color:${w.tc};width:42px;height:42px;font-size:13px">${w.ini}</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">${w.name}</div><div style="font-size:12px;color:var(--text2)">${w.role} · ₹${w.rate}${t("per_hr")}</div></div><div style="text-align:right"><div style="font-size:12px;color:var(--text2);margin-bottom:5px">${w.dist} km</div><span class="badge ${w.avail?"b-avail":"b-busy"}">${w.avail?t("available"):t("busy")}</span></div></div>`).join("")}
+    <div style="height:8px"></div>
+  `;
+}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — BOOKINGS
+══════════════════════════════════════════ */
+function renderCBookings(el){
+  const filters=["All","Pending","Confirmed","Done"];
+  let list=BOOKINGS.filter(b=>bookFilter==="All"||b.status===bookFilter.toLowerCase());
+  el.innerHTML=`
+    <div style="padding:16px 16px 8px;font-size:16px;font-weight:800;color:var(--text)">${t("my_bookings")}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px 14px">
+      <div class="stat-card"><div class="stat-val">${BOOKINGS.length}</div><div class="stat-lbl">${t("total")}</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--blue)">${BOOKINGS.filter(b=>b.status==="pending").length}</div><div class="stat-lbl">${t("pending")}</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--green3)">₹${BOOKINGS.filter(b=>b.status==="done").reduce((s,b)=>s+b.amount,0)}</div><div class="stat-lbl">Spent</div></div>
+      <div class="stat-card"><div class="stat-val" style="color:var(--amber)">${BOOKINGS.filter(b=>b.status==="confirmed").length}</div><div class="stat-lbl">${t("confirmed")}</div></div>
+    </div>
+    <div style="display:flex;gap:8px;padding:0 16px 14px;overflow-x:auto">${filters.map(f=>`<button onclick="setBF('${f}')" style="padding:8px 18px;border-radius:100px;font-size:13px;border:1.5px solid ${bookFilter===f?"var(--blue)":"var(--border2)"};background:${bookFilter===f?"var(--blue2)":"transparent"};color:${bookFilter===f?"var(--blue3)":"var(--text2)"};cursor:pointer;font-weight:700;white-space:nowrap">${t(f.toLowerCase())||f}</button>`).join("")}</div>
+    ${list.map(b=>`<div style="background:var(--bg2);border-radius:var(--radius-lg);margin:0 16px 12px;padding:14px;border:1px solid var(--border)"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="background:${b.bg};color:${b.tc};width:38px;height:38px;font-size:12px">${b.ini}</div><div><div style="font-size:14px;font-weight:800;color:var(--text)">${b.worker}</div><div style="font-size:12px;color:var(--text2)">${b.role}</div></div></div><span class="badge b-${b.status}">${t(b.status)}</span></div><div style="font-size:13px;color:var(--text2);margin-bottom:10px">${b.date} · ${b.time} · <strong style="color:var(--text)">₹${b.amount}</strong></div><div style="display:flex;gap:8px">${b.status==="pending"?`<button class="btn-p" style="padding:8px 16px;font-size:13px;background:var(--blue)">Confirm</button><button class="btn-s" style="padding:8px 12px;font-size:13px">Cancel</button>`:""}${b.status==="done"?`<button class="btn-p" style="padding:8px 16px;font-size:13px;background:var(--blue)" onclick="openRating('${b.worker}')">${t("rate_worker")} ⭐</button>`:""}${b.status==="confirmed"?`<button class="btn-wa" style="padding:8px 16px;font-size:13px">WhatsApp</button><button class="btn-s" style="padding:8px 12px;font-size:13px">Reschedule</button>`:""}</div></div>`).join("")}
+    ${list.length===0?`<div style="text-align:center;padding:3rem;color:var(--text3)">No bookings</div>`:""}
+    <div style="height:8px"></div>
+  `;
+}
+function setBF(f){bookFilter=f;showScreen("bookings");}
+function openRating(wname){
+  ratingStars=0;
+  openDetail(t("rate_title"),`<div style="padding:24px 16px;text-align:center"><div style="font-size:17px;font-weight:800;color:var(--text);margin-bottom:5px">${t("rate_title")}</div><div style="font-size:14px;color:var(--text2);margin-bottom:20px">${wname}</div><div style="display:flex;gap:8px;justify-content:center;margin-bottom:6px" id="stars">${[1,2,3,4,5].map(i=>`<span class="star" onclick="setStar(${i})">★</span>`).join("")}</div><div id="slbl" style="font-size:14px;color:var(--text3);margin-bottom:20px;height:22px"></div><textarea placeholder="Share your experience..." id="rt" style="text-align:left;min-height:100px;resize:vertical;margin-bottom:20px"></textarea><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px"><div id="hy" onclick="selHire('yes')" style="padding:12px;border-radius:var(--radius);border:1.5px solid var(--border2);font-size:14px;text-align:center;cursor:pointer;color:var(--text2);font-weight:600">Yes, definitely</div><div id="hn" onclick="selHire('no')" style="padding:12px;border-radius:var(--radius);border:1.5px solid var(--border2);font-size:14px;text-align:center;cursor:pointer;color:var(--text2);font-weight:600">Probably not</div></div><button class="btn-full btn-p" onclick="submitRating('${wname}')" style="background:var(--blue)">${t("submit_review")}</button></div>`);
+}
+function setStar(n){ratingStars=n;const l=["","Poor","Fair","Good","Great","Excellent!"];document.getElementById("slbl").textContent=l[n];document.querySelectorAll(".star").forEach((s,i)=>s.classList.toggle("lit",i<n));}
+function selHire(v){["yes","no"].forEach(x=>{const e=document.getElementById("h"+x[0]);if(e){e.style.background=x===v?"var(--green2)":"";e.style.borderColor=x===v?"var(--green)":"var(--border2)";e.style.color=x===v?"var(--green3)":"var(--text2)";}});}
+function submitRating(wname){if(!ratingStars){alert("Please select a star rating.");return;}document.getElementById("dbody").innerHTML=`<div style="padding:3rem 20px;text-align:center"><div style="font-size:56px;margin-bottom:16px">⭐</div><div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:10px">${t("thank_review")}</div><div style="font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:28px">Your ${ratingStars}-star review for ${wname} has been published.</div><button class="btn-full btn-p" onclick="closeDetail();showScreen('bookings')" style="background:var(--blue)">${t("view_bookings")}</button></div>`;}
+
+/* ══════════════════════════════════════════
+   SHARED CHAT
+══════════════════════════════════════════ */
+function renderCChat(el){renderChatList(el,CCHATS);}
+function renderWChat(el){renderChatList(el,WCHATS);}
+function renderChatList(el,chats){
+  el.innerHTML=`<div style="padding:16px 16px 8px;font-size:16px;font-weight:800;color:var(--text)">${t("messages")}</div><div style="padding:0 16px 12px"><input placeholder="Search..." style="width:100%"/></div>${chats.map(c=>`<div class="chat-item" onclick="openThread(${c.id})"><div class="av" style="background:${c.bg};color:${c.tc};width:46px;height:46px;font-size:14px">${c.ini}</div><div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:800;color:var(--text)">${c.name}</div><div style="font-size:13px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.preview}</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0"><span style="font-size:11px;color:var(--text3)">${c.time}</span>${c.unread>0?`<div style="width:20px;height:20px;border-radius:50%;background:${ACCENT_C()};color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center">${c.unread}</div>`:""}</div></div>`).join("")}<div style="padding:20px 16px"><button class="btn-full btn-p" style="background:${ACCENT_C()}">+ New conversation</button></div><div style="height:8px"></div>`;
+}
+function openThread(id){
+  const chats=ROLE==="customer"?CCHATS:WCHATS;
+  const c=chats.find(x=>x.id===id);if(!c)return;
+  openDetail(c.name,`<div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:5"><div class="av" style="background:${c.bg};color:${c.tc};width:38px;height:38px;font-size:13px">${c.ini}</div><div style="flex:1"><div style="font-size:14px;font-weight:800;color:var(--text)">${c.name}</div><div style="font-size:11px;color:var(--green3);font-weight:700">Online</div></div><button class="btn-wa" style="padding:8px 12px;font-size:12px">WA</button></div><div style="padding:16px;display:flex;flex-direction:column;gap:10px" id="msgs">${c.msgs.map(m=>`<div style="display:flex;justify-content:${m.f==="me"?"flex-end":"flex-start"}"><div class="msg-bubble" style="max-width:76%;border-radius:${m.f==="me"?"14px 14px 3px 14px":"14px 14px 14px 3px"};background:${m.f==="me"?ACCENT_C():"var(--bg2)"};color:${m.f==="me"?"#fff":"var(--text)"};border:${m.f==="me"?"none":"1px solid var(--border)"}">${m.t}</div></div>`).join("")}</div><div style="display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--border);background:var(--bg);position:sticky;bottom:0"><input placeholder="Type a message..." id="msgi" style="flex:1"/><button class="btn-p" style="padding:11px 16px;background:${ACCENT_C()}" onclick="sendMsg(${id})">Send</button></div><div style="height:20px"></div>`);
+}
+function sendMsg(id){const inp=document.getElementById("msgi");const v=inp.value.trim();if(!v)return;const chats=ROLE==="customer"?CCHATS:WCHATS;const c=chats.find(x=>x.id===id);c.msgs.push({f:"me",t:v});inp.value="";const m=document.getElementById("msgs");if(m){m.innerHTML+=`<div style="display:flex;justify-content:flex-end"><div class="msg-bubble" style="max-width:76%;border-radius:14px 14px 3px 14px;background:${ACCENT_C()};color:#fff">${v}</div></div>`;m.scrollTop=m.scrollHeight;}}
+
+/* ══════════════════════════════════════════
+   CUSTOMER — PROFILE
+══════════════════════════════════════════ */
+function renderCProfile(el){
+  el.innerHTML=`<div style="background:var(--blue);padding:50px 20px 20px;text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;margin:0 auto 12px">${(userName||"U")[0].toUpperCase()}</div><div style="color:#fff;font-size:20px;font-weight:800">${userName||"User"}</div><div style="color:rgba(255,255,255,0.7);font-size:13px;margin-top:4px">Customer · Kochi</div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)"><div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">12</div><div style="font-size:11px;color:var(--text2)">Bookings</div></div><div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">8</div><div style="font-size:11px;color:var(--text2)">Workers</div></div><div style="padding:14px 8px;text-align:center"><div style="font-size:18px;font-weight:800;color:var(--text)">4.8</div><div style="font-size:11px;color:var(--text2)">Avg rating</div></div></div>
+  ${[{ico:"⚡",bg:"var(--blue2)",lbl:t("saved"),sub:"6 saved"},{ico:"💳",bg:"var(--amber2)",lbl:t("payments"),sub:"UPI, Card"},{ico:"🔔",bg:"var(--red2)",lbl:t("notifications"),sub:"3 unread",notif:true},{ico:"🎁",bg:"var(--purple2)",lbl:t("refer"),sub:"Earn ₹100/referral"},{ico:"💬",bg:"var(--green2)",lbl:t("help"),sub:"Chat with us 24/7"},{ico:"🔄",bg:"var(--bg2)",lbl:t("switch_role"),sub:"Switch to Worker mode"}].map(m=>`<div class="menu-row" onclick="${m.lbl===t("switch_role")?"switchRolePrompt()":""}"><div class="menu-ico" style="background:${m.bg}">${m.ico}</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">${m.lbl}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${m.sub}</div></div>${m.notif?`<div style="width:9px;height:9px;border-radius:50%;background:var(--red);margin-right:6px"></div>`:""}<span style="font-size:18px;color:var(--text3)">›</span></div>`).join("")}
+  <div style="padding:20px 16px"><button class="btn-full btn-s" style="color:var(--red);border-color:var(--red3)" onclick="signOut()">${t("sign_out")}</button></div><div style="height:8px"></div>`;
+}
+
+/* ══════════════════════════════════════════
+   WORKER SCREENS
+══════════════════════════════════════════ */
+function renderWHome(el){
+  el.innerHTML=`
+    <div style="background:var(--green);padding:0 16px 20px;margin-top:-1px">
+      <div style="color:rgba(255,255,255,0.8);font-size:13px">${t("good_morning")}</div>
+      <div style="color:#fff;font-size:20px;font-weight:800;margin-bottom:16px">${userName||"Worker"} 👷</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:13px"><div style="color:#fff;font-size:22px;font-weight:800">${JOB_REQUESTS.filter(j=>j.status==="new").length}</div><div style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:2px">${t("new_req")}</div></div>
+        <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:13px"><div style="color:#fff;font-size:22px;font-weight:800">${ACTIVE_JOBS.length}</div><div style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:2px">${t("active")}</div></div>
+        <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:13px"><div style="color:#fff;font-size:22px;font-weight:800">₹2,200</div><div style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:2px">${t("earnings_today")}</div></div>
+        <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:13px"><div style="color:#fff;font-size:22px;font-weight:800">4.9 ★</div><div style="color:rgba(255,255,255,0.8);font-size:12px;margin-top:2px">${t("rating")}</div></div>
+      </div>
+    </div>
+    <div class="sec-head"><span class="sec-title">${t("new_req")} (${JOB_REQUESTS.filter(j=>j.status==="new").length})</span><span class="sec-link" style="color:var(--green)" onclick="showScreen('jobs')">See all</span></div>
+    ${JOB_REQUESTS.filter(j=>j.status==="new").slice(0,2).map(jobCard).join("")}
+    <div class="sec-head"><span class="sec-title">${t("active")}</span></div>
+    ${ACTIVE_JOBS.length?ACTIVE_JOBS.map(activeJCard).join(""):`<div style="padding:16px;text-align:center;color:var(--text3)">No active jobs right now</div>`}
+    <div class="sec-head"><span class="sec-title">${t("availability")}</span></div>
+    <div style="padding:0 16px 16px"><div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px">${["M","T","W","T","F","S","S"].map((d,i)=>`<div class="avail-day ${availDays[i]?"on":"off"}" onclick="toggleDay(${i})">${d}</div>`).join("")}</div><div style="font-size:12px;color:var(--text2);margin-top:8px">Tap a day to toggle availability</div></div>
+    <div class="sec-head"><span class="sec-title">Weekly earnings</span></div>
+    <div style="padding:0 16px 20px">${[{l:"Mon",v:800},{l:"Tue",v:1200},{l:"Wed",v:600},{l:"Thu",v:1400},{l:"Fri",v:500},{l:"Sat",v:0},{l:"Sun",v:0}].map(d=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="font-size:12px;color:var(--text2);width:28px;font-weight:600">${d.l}</span><div style="flex:1;background:var(--bg3);border-radius:4px;height:8px"><div style="background:var(--green);height:100%;border-radius:4px;width:${Math.round(d.v/14)}%"></div></div><span style="font-size:12px;color:var(--text);font-weight:700;min-width:44px;text-align:right">₹${d.v}</span></div>`).join("")}</div>
+    <div style="height:8px"></div>
+  `;
+}
+function toggleDay(i){availDays[i]=!availDays[i];showScreen("home");}
+
+function jobCard(j){return`<div class="job-card ${j.urgent?"":""}"><div style="display:flex;justify-content:space-between;margin-bottom:10px"><span class="badge ${j.urgent?"b-urgent":"b-new"}">${j.urgent?"Urgent":"New"}</span><span style="font-size:13px;font-weight:700;color:var(--green)">₹${j.amount}</span></div><div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">${j.job}</div><div style="font-size:13px;color:var(--text2);margin-bottom:5px">${j.customer} · ${j.dist}</div><div style="font-size:12px;color:var(--text3);margin-bottom:12px">${j.date} · ${j.time} · ${j.loc}</div><div style="display:flex;gap:8px"><button class="btn-p" style="flex:1;padding:10px;background:var(--green)" onclick="acceptJob(${j.id})">${t("accept")}</button><button class="btn-s" style="padding:10px 12px" onclick="declineJob(${j.id})">${t("decline")}</button><button class="btn-wa" style="padding:10px 12px" onclick="waC('${j.phone}')">WA</button></div></div>`;}
+
+function activeJCard(j){return`<div class="job-card" style="border-left:4px solid var(--blue)"><div style="display:flex;justify-content:space-between;margin-bottom:8px"><span class="badge b-confirmed">Confirmed</span><span style="font-size:14px;font-weight:800;color:var(--text)">₹${j.amount}</span></div><div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px">${j.job}</div><div style="font-size:13px;color:var(--text2);margin-bottom:5px">${j.customer} · ${j.dist}</div><div style="font-size:12px;color:var(--text3);margin-bottom:12px">${j.date} · ${j.time} · ${j.loc}</div><div style="display:flex;gap:8px"><button class="btn-p" style="flex:1;padding:10px;background:var(--blue)" onclick="markDone(${j.id})">${t("mark_done")} ✓</button><button class="btn-wa" style="padding:10px 12px" onclick="waC('${j.phone}')">WA</button></div></div>`;}
+
+function renderWJobs(el){
+  el.innerHTML=`<div style="padding:16px 16px 8px;font-size:16px;font-weight:800;color:var(--text)">${t("jobs")}</div>
+  <div style="display:flex;gap:8px;padding:0 16px 14px;overflow-x:auto">${["New","Active","Done"].map(f=>`<button style="padding:8px 18px;border-radius:100px;font-size:13px;border:1.5px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;font-weight:700;white-space:nowrap">${f}</button>`).join("")}</div>
+  <div style="padding:0 16px 8px;font-size:13px;font-weight:700;color:var(--green)">${JOB_REQUESTS.filter(j=>j.status==="new").length} new requests</div>
+  ${JOB_REQUESTS.filter(j=>j.status==="new").map(jobCard).join("")}
+  ${ACTIVE_JOBS.length?`<div style="padding:0 16px 8px;font-size:13px;font-weight:700;color:var(--blue3);margin-top:8px">${t("active")} (${ACTIVE_JOBS.length})</div>${ACTIVE_JOBS.map(activeJCard).join("")}`:""}
+  <div style="height:8px"></div>`;
+}
+
+function renderWEarnings(el){
+  el.innerHTML=`
+    <div style="background:var(--green);padding:20px 16px 24px">
+      <div style="color:rgba(255,255,255,0.8);font-size:13px">${t("this_month")}</div>
+      <div style="color:#fff;font-size:32px;font-weight:800;margin-top:4px">₹11,600</div>
+      <div style="color:rgba(255,255,255,0.75);font-size:13px;margin-top:4px">18 jobs this month</div>
+      <div style="margin-top:14px"><div style="display:flex;justify-content:space-between;color:rgba(255,255,255,0.8);font-size:12px;margin-bottom:6px"><span>Monthly target</span><span>₹11,600 / ₹20,000</span></div><div style="background:rgba(255,255,255,0.2);border-radius:4px;height:8px"><div style="background:#fff;height:100%;border-radius:4px;width:58%"></div></div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px">
+      <div class="stat-card"><div class="stat-val">₹4,000</div><div class="stat-lbl">${t("this_week")}</div></div>
+      <div class="stat-card"><div class="stat-val">18</div><div class="stat-lbl">${t("jobs_done")}</div></div>
+      <div class="stat-card"><div class="stat-val">₹644</div><div class="stat-lbl">Avg per job</div></div>
+      <div class="stat-card"><div class="stat-val">4.9 ★</div><div class="stat-lbl">${t("avg_rating")}</div></div>
+    </div>
+    <div class="sec-head"><span class="sec-title">Monthly history</span></div>
+    <div style="padding:0 16px 20px">${[{m:"Apr 2026",j:18,a:11600},{m:"Mar 2026",j:22,a:12400},{m:"Feb 2026",j:16,a:10100}].map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--border)"><div><div style="font-size:14px;font-weight:700;color:var(--text)">${r.m}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${r.j} jobs</div></div><div style="text-align:right"><div style="font-size:16px;font-weight:800;color:var(--text)">₹${r.a.toLocaleString()}</div><div style="font-size:11px;color:var(--green3);font-weight:600">+12%</div></div></div>`).join("")}</div>
+    <div style="height:8px"></div>
+  `;
+}
+
+function renderWProfile(el){
+  el.innerHTML=`<div style="background:var(--green);padding:50px 20px 20px;text-align:center"><div style="width:72px;height:72px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;margin:0 auto 12px">${(userName||"W")[0].toUpperCase()}</div><div style="color:#fff;font-size:20px;font-weight:800">${userName||"Worker"}</div><div style="color:rgba(255,255,255,0.75);font-size:13px;margin-top:4px">${workerRole2} · ₹${workerRate}/hr</div><div style="display:flex;gap:6px;justify-content:center;margin-top:10px"><span style="background:rgba(255,255,255,0.2);color:#fff;font-size:12px;padding:5px 12px;border-radius:100px;font-weight:700">Verified ✓</span><span style="background:rgba(255,255,255,0.2);color:#fff;font-size:12px;padding:5px 12px;border-radius:100px;font-weight:700">4.9 ★</span></div></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--border)"><div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">38</div><div style="font-size:11px;color:var(--text2)">Reviews</div></div><div style="padding:14px 8px;text-align:center;border-right:1px solid var(--border)"><div style="font-size:18px;font-weight:800;color:var(--text)">142</div><div style="font-size:11px;color:var(--text2)">Jobs done</div></div><div style="padding:14px 8px;text-align:center"><div style="font-size:18px;font-weight:800;color:var(--text)">3 yr</div><div style="font-size:11px;color:var(--text2)">Experience</div></div></div>
+  ${[{ico:"✏️",bg:"var(--green2)",lbl:t("edit_profile"),sub:"Name, bio, skills, rate"},{ico:"📅",bg:"var(--blue2)",lbl:t("availability"),sub:"Set working hours"},{ico:"💳",bg:"var(--amber2)",lbl:"Payout settings",sub:"UPI, bank account"},{ico:"🔄",bg:"var(--purple2)",lbl:t("switch_role"),sub:"Switch to Customer mode"},{ico:"💬",bg:"var(--bg2)",lbl:t("help"),sub:"Support & FAQ"}].map(m=>`<div class="menu-row" onclick="${m.lbl===t("switch_role")?"switchRolePrompt()":""}"><div class="menu-ico" style="background:${m.bg}">${m.ico}</div><div style="flex:1"><div style="font-size:14px;font-weight:700;color:var(--text)">${m.lbl}</div><div style="font-size:12px;color:var(--text2);margin-top:2px">${m.sub}</div></div><span style="font-size:18px;color:var(--text3)">›</span></div>`).join("")}
+  <div style="padding:20px 16px"><button class="btn-full btn-s" style="color:var(--red);border-color:var(--red3)" onclick="signOut()">${t("sign_out")}</button></div><div style="height:8px"></div>`;
+}
+
+/* ══════════════════════════════════════════
+   WORKER ACTIONS
+══════════════════════════════════════════ */
+function acceptJob(id){const j=JOB_REQUESTS.find(x=>x.id===id);if(j){j.status="accepted";ACTIVE_JOBS.unshift(j);}alert("Job accepted! Customer will be notified.");showScreen("home");}
+function declineJob(id){const j=JOB_REQUESTS.find(x=>x.id===id);if(j)j.status="declined";showScreen("jobs");}
+function markDone(id){const idx=ACTIVE_JOBS.findIndex(x=>x.id===id);if(idx>-1)ACTIVE_JOBS.splice(idx,1);alert("Job done! Payment processing.");showScreen("home");}
+function waC(phone){window.open(`https://wa.me/${phone}?text=${encodeURIComponent("Hi! I'm your worker from Where Is My Worker. Confirming your booking.")}`,"_blank");}
+
+/* ══════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════ */
+function waW(id){const w=WORKERS.find(x=>x.id===id);const msg=encodeURIComponent(`Hi ${w.name}! I found you on Where Is My Worker. I need a ${w.role}. Are you available?`);window.open(`https://wa.me/${w.phone}?text=${msg}`,"_blank");}
+function doWA(id){const w=WORKERS.find(x=>x.id===id);const n=document.getElementById("bn")?document.getElementById("bn").value:"Customer";const d=document.getElementById("bd")?document.getElementById("bd").value:"TBD";const ti=document.getElementById("bt")?document.getElementById("bt").value:"TBD";const desc=document.getElementById("bdesc")?document.getElementById("bdesc").value:"";const msg=encodeURIComponent(`Hello ${w.name}!\nBooking via Where Is My Worker:\nCustomer: ${n}\nDate: ${d} · Time: ${ti}\nJob: ${desc||w.role}\nTotal: ₹${w.rate*bookHours+50}\nPlease confirm. Thank you!`);window.open(`https://wa.me/${w.phone}?text=${msg}`,"_blank");}
+function notifHTML(){return`<div style='padding:16px'><div style='padding:14px;background:var(--green2);border-radius:var(--radius);margin-bottom:10px'><div style='font-size:13px;font-weight:700;color:var(--green3)'>Booking confirmed!</div><div style='font-size:12px;color:var(--text2);margin-top:4px'>Arjun Nair will arrive tomorrow at 9am</div></div><div style='padding:14px;background:var(--bg2);border-radius:var(--radius)'><div style='font-size:13px;font-weight:700;color:var(--text)'>New worker near you</div><div style='font-size:12px;color:var(--text2);margin-top:4px'>A new mason just joined in your area</div></div></div>`;}
+function toggleLang(){lang=lang==="en"?"ml":"en";const lp=document.getElementById("lang-pill");lp.textContent="🌐 "+(lang==="en"?"EN":"മല");lp.style.color=ACCENT_C();showScreen(currentScreen);buildNav();}
+function signOut(){if(confirm("Sign out?")){document.getElementById("app").style.display="none";document.getElementById("lang-pill").style.display="none";document.getElementById("role-pill").style.display="none";document.getElementById("role-select").style.display="flex";document.getElementById("role-select").style.flexDirection="column";}}
+</script>
+</body>
+</html>
